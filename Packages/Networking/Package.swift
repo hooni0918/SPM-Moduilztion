@@ -1,0 +1,31 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "Networking",
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [
+        .library(name: "Networking", targets: ["Networking"]),
+    ],
+    dependencies: [
+        .package(path: "../Core"),
+    ],
+    targets: [
+        .target(
+            name: "Networking",
+            dependencies: ["Core"],
+            path: "Sources/Networking",
+            swiftSettings: [
+                .swiftLanguageMode(.v6)
+            ]
+        ),
+        .testTarget(
+            name: "NetworkingTests",
+            dependencies: ["Networking"],
+            path: "Tests/NetworkingTests",
+            swiftSettings: [
+                .swiftLanguageMode(.v6)
+            ]
+        ),
+    ]
+)

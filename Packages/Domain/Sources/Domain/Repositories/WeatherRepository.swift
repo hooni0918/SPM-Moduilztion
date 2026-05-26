@@ -1,0 +1,10 @@
+import Core
+
+/// 날씨 데이터 접근을 추상화하는 Repository 프로토콜.
+/// Domain은 이 프로토콜만 알고, 구체 구현(Data 모듈)은 알지 못한다.
+public protocol WeatherRepository: Sendable {
+    /// 특정 도시의 현재 날씨를 가져온다.
+    func fetchCurrentWeather(cityName: String) async throws -> CurrentWeather
+    /// 특정 도시의 5일 예보를 가져온다.
+    func fetchForecast(cityName: String) async throws -> Forecast
+}
