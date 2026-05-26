@@ -1,0 +1,36 @@
+# Secrets - API 키 보호
+Secrets.xcconfig
+WeatherApp/Secrets.xcconfig
+
+# Xcode
+.DS_Store
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+*.xccheckout
+*.xcscmblueprint
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/.build/
+*/Package.resolved
+
+# CocoaPods (미사용이지만 혹시를 위해)
+Pods/
+
+# Fastlane (미사용)
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
