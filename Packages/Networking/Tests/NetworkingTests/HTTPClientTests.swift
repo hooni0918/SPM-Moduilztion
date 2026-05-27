@@ -32,7 +32,7 @@ struct MockResponse: Decodable, Sendable {
     let status: String
 }
 
-@Suite("WeatherEndpoint + HTTPClient 통합")
+@Suite("WeatherEndpoint + HTTPClient 통합", .serialized)
 struct HTTPClientTests {
 
     // MARK: - happy path
@@ -80,4 +80,65 @@ struct HTTPClientTests {
             let _: MockResponse = try await client.perform(request)
         }
     }
+
+    // MARK: - URLSessionHTTPClient 실제 상태코드 매핑
+
+    /// 지정한 status code / body로 응답을 흉내내는 URLSession 기반 클라이언트를 만든다.
+    private func makeStubbedClient(statusCode: Int, body: String) -> URLSessionHTTPClient {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        MockURLProtocol.stub = (statusCode: statusCode, data: Data(body.utf8))
+        return URLSessionHTTPClient(session: URLSession(configuration: config))
+    }
+
+    @Test("happy: 200 응답은 디코딩되어 반환")
+    func urlSessionClient_200_decodes() async throws {
+        let client = makeStubbedClient(statusCode: 200, body: #"{"status":"ok"}"#)
+        let request = URLRequest(url: URL(string: "https://api.openweathermap.org/data/2.5/weather")!)
+        let result: MockResponse = try await client.perform(request)
+        #expect(result.status == "ok")
+    }
+
+    @Test("failure: 401은 invalidAPIKey로 매핑 (네트워크 오류로 위장 금지)")
+    func urlSessionClient_401_mapsToInvalidAPIKey() async throws {
+        let client = makeStubbedClient(statusCode: 401, body: #"{"cod":401,"message":"Invalid API key"}"#)
+        let request = URLRequest(url: URL(string: "https://api.openweathermap.org/data/2.5/weather")!)
+        await #expect(throws: WeatherError.invalidAPIKey) {
+            let _: MockResponse = try await client.perform(request)
+        }
+    }
+
+    @Test("failure: 404는 cityNotFound로 매핑")
+    func urlSessionClient_404_mapsToCityNotFound() async throws {
+        let client = makeStubbedClient(statusCode: 404, body: #"{"cod":"404","message":"city not found"}"#)
+        let request = URLRequest(url: URL(string: "https://api.openweathermap.org/data/2.5/weather")!)
+        await #expect(throws: WeatherError.cityNotFound) {
+            let _: MockResponse = try await client.perform(request)
+        }
+    }
+}
+
+// MARK: - URLProtocol 기반 응답 stub
+
+final class MockURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var stub: (statusCode: Int, data: Data)?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        if let stub = MockURLProtocol.stub {
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: stub.statusCode,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: stub.data)
+        }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }

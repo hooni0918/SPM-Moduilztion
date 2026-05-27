@@ -26,6 +26,9 @@ public final class URLSessionHTTPClient: HTTPClient {
         switch httpResponse.statusCode {
         case 200...299:
             break
+        case 401, 403:
+            // OpenWeatherMap은 키가 없거나/유효하지 않거나/아직 활성화 전이면 401을 반환한다.
+            throw WeatherError.invalidAPIKey
         case 404:
             throw WeatherError.cityNotFound
         default:
