@@ -1,3 +1,10 @@
+//
+//  CurrentWeatherDTO.swift
+//  Data
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 
 /// OpenWeatherMap `/weather` 응답 DTO.

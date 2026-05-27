@@ -1,3 +1,10 @@
+//
+//  FetchCurrentWeatherUseCase.swift
+//  Domain
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Core
 
 /// 특정 도시의 현재 날씨를 가져오는 유스케이스.

@@ -1,3 +1,10 @@
+//
+//  ErrorView.swift
+//  DesignSystem
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import SwiftUI
 
 /// 에러 상태를 표시하는 공통 컴포넌트.

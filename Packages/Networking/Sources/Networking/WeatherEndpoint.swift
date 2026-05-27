@@ -1,3 +1,10 @@
+//
+//  WeatherEndpoint.swift
+//  Networking
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 import Core
 

@@ -1,3 +1,10 @@
+//
+//  DateFormatter+Extension.swift
+//  Core
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 
 /// 날씨 앱 전용 DateFormatter 확장.

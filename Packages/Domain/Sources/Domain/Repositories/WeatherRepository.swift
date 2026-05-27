@@ -1,3 +1,10 @@
+//
+//  WeatherRepository.swift
+//  Domain
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Core
 
 /// 날씨 데이터 접근을 추상화하는 Repository 프로토콜.

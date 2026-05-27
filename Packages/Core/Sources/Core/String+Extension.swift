@@ -1,3 +1,10 @@
+//
+//  String+Extension.swift
+//  Core
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 
 public extension String {

@@ -1,3 +1,10 @@
+//
+//  WeatherViewModelTests.swift
+//  FeatureWeatherTests
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Testing
 @testable import FeatureWeather
 import Domain

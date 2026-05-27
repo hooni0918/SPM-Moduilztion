@@ -1,3 +1,10 @@
+//
+//  SearchView.swift
+//  FeatureSearch
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import SwiftUI
 import DesignSystem
 import Core

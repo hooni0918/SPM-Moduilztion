@@ -1,3 +1,10 @@
+//
+//  FetchForecastUseCase.swift
+//  Domain
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Core
 
 /// 특정 도시의 5일 예보를 가져오는 유스케이스.

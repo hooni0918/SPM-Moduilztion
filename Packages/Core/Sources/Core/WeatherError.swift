@@ -1,3 +1,10 @@
+//
+//  WeatherError.swift
+//  Core
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 
 /// 앱 전역 도메인 에러 타입.

@@ -1,3 +1,10 @@
+//
+//  CurrentWeather.swift
+//  Domain
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 
 /// 현재 날씨 엔터티.

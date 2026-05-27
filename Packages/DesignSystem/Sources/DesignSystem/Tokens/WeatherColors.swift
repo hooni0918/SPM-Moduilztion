@@ -1,3 +1,10 @@
+//
+//  WeatherColors.swift
+//  DesignSystem
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import SwiftUI
 
 /// 날씨 앱 색상 토큰.

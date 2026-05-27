@@ -1,3 +1,10 @@
+//
+//  WeatherTypography.swift
+//  DesignSystem
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import SwiftUI
 
 /// 날씨 앱 타이포그래피 토큰.

@@ -1,3 +1,10 @@
+//
+//  WeatherIconMappingTests.swift
+//  DesignSystemTests
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Testing
 @testable import DesignSystem
 

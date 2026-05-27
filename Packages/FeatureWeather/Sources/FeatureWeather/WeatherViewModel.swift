@@ -1,3 +1,10 @@
+//
+//  WeatherViewModel.swift
+//  FeatureWeather
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 import Observation
 import Domain

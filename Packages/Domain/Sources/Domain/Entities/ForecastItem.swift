@@ -1,3 +1,10 @@
+//
+//  ForecastItem.swift
+//  Domain
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Foundation
 
 /// 5일 예보의 단일 항목 엔터티 (3시간 단위).

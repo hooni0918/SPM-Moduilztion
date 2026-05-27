@@ -1,3 +1,10 @@
+//
+//  WeatherIconView.swift
+//  DesignSystem
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import SwiftUI
 
 /// OpenWeatherMap 아이콘 코드를 SF Symbol 매핑하여 표시하는 컴포넌트.

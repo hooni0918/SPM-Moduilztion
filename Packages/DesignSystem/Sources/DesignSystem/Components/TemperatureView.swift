@@ -1,3 +1,10 @@
+//
+//  TemperatureView.swift
+//  DesignSystem
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import SwiftUI
 
 /// 섭씨 온도를 대형 텍스트로 표시하는 컴포넌트.

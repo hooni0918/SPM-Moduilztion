@@ -1,3 +1,10 @@
+//
+//  WeatherMapperTests.swift
+//  DataTests
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import Testing
 @testable import Data
 import Domain

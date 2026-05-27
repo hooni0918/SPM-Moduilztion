@@ -1,3 +1,10 @@
+//
+//  WeatherAppApp.swift
+//  WeatherApp
+//
+//  Created by 이지훈 on 5/27/26.
+//
+
 import SwiftUI
 
 @main
