@@ -1,0 +1,32 @@
+# Stable observable output of scripts/check_domain_isolation.sh
+# Generated: 2026-05-26T15:29:39Z
+
+## Mode 1: default root absent (sibling AC not yet authored Packages/Domain)
+DomainIsolationCheck root=Packages/Domain/Sources
+scanned_files=0
+violation_count=0
+VERDICT: NO_DOMAIN_SOURCES
+exit_code=2
+
+## Mode 2: clean fixture
+DomainIsolationCheck root=tools/DomainIsolationCheck/Tests/DomainIsolationCheckTests/Fixtures/clean
+scanned_files=2
+violation_count=0
+VERDICT: DOMAIN_ISOLATION_OK
+exit_code=0
+
+## Mode 3a: Data import violation
+DomainIsolationCheck root=tools/DomainIsolationCheck/Tests/DomainIsolationCheckTests/Fixtures/violating_data
+scanned_files=1
+violation_count=1
+VIOLATION tools/DomainIsolationCheck/Tests/DomainIsolationCheckTests/Fixtures/violating_data/LeakyDomain.swift:3 import Data :: import Data
+VERDICT: FORBIDDEN_IMPORT_FOUND
+exit_code=1
+
+## Mode 3b: Networking import violation (indented)
+DomainIsolationCheck root=tools/DomainIsolationCheck/Tests/DomainIsolationCheckTests/Fixtures/violating_networking
+scanned_files=1
+violation_count=1
+VIOLATION tools/DomainIsolationCheck/Tests/DomainIsolationCheckTests/Fixtures/violating_networking/NetworkingLeak.swift:3 import Networking :: import Networking
+VERDICT: FORBIDDEN_IMPORT_FOUND
+exit_code=1
