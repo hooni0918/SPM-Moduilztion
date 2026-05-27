@@ -148,11 +148,24 @@ cd SPM-Moduilztion
 
 ### 3. Xcode에서 열기
 
+> 먼저 [API 키 설정](#api-키-설정)의 `Secrets.xcconfig` 생성을 끝낸 뒤 여세요.
+> `WeatherApp.xcodeproj`가 `Secrets.xcconfig`를 build configuration으로 참조하므로,
+> 파일이 없으면 빌드 시 설정 파일 누락 오류가 납니다.
+
 ```bash
 open WeatherApp.xcodeproj
 ```
 
 Xcode에서 자동으로 로컬 SPM 패키지를 resolve합니다.
+
+`WeatherApp.xcodeproj`는 [XcodeGen](https://github.com/yonaskolb/XcodeGen) 스펙
+(`project.yml`)으로 생성됩니다. 의존성/설정을 바꾸려면 `project.yml`을 수정한 뒤
+재생성하세요:
+
+```bash
+brew install xcodegen   # 최초 1회
+xcodegen generate
+```
 
 ### 4. 빌드 및 실행
 
@@ -182,10 +195,11 @@ cp Secrets.xcconfig.template Secrets.xcconfig
 OPENWEATHER_API_KEY = your_actual_api_key_here
 ```
 
-### 4. Xcode 프로젝트에 xcconfig 연결
+### 4. xcconfig 연결 (자동)
 
-1. Xcode > WeatherApp 타겟 > Build Settings
-2. "Based on Configuration File" → Secrets.xcconfig 선택
+`Secrets.xcconfig`는 `project.yml`의 `configFiles`로 Debug/Release 양쪽 build
+configuration에 이미 연결되어 있습니다. 별도 수동 설정이 필요 없습니다.
+(직접 확인: Xcode > WeatherApp 타겟 > Info > Configurations)
 
 > ⚠️ **주의**: `Secrets.xcconfig`는 `.gitignore`에 포함되어 있습니다.  
 > 절대 커밋하지 마세요. API 키는 팀원별로 개별 설정해야 합니다.
