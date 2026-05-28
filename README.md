@@ -334,7 +334,3 @@ python3 scripts/korean_ratio.py -v
 | [step-10](docs/step-10.md) | Swift Testing & QA 시나리오 |
 
 ---
-
-## 라이선스
-
-MIT License — 자유롭게 참조하고 응용하세요.
