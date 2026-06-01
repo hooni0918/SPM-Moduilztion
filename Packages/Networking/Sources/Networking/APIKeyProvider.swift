@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import Core
 
 /// API 키를 앱 환경(Info.plist 또는 ProcessInfo)에서 읽어오는 유틸리티.
 ///
@@ -15,7 +14,7 @@ import Core
 ///   2. `ProcessInfo.processInfo.environment["OPENWEATHER_API_KEY"]` — SPM test 환경 지원
 public enum APIKeyProvider {
     /// 현재 환경에서 API 키를 반환한다.
-    /// - Throws: `WeatherError.missingAPIKey` 키를 찾을 수 없을 때.
+    /// - Throws: `NetworkError.missingAPIKey` 키를 찾을 수 없을 때.
     public static func apiKey() throws -> String {
         // 1. Info.plist (App 타겟)
         if let key = Bundle.main.infoDictionary?["OPENWEATHER_API_KEY"] as? String,
@@ -27,6 +26,6 @@ public enum APIKeyProvider {
            !key.isEmpty {
             return key
         }
-        throw WeatherError.missingAPIKey
+        throw NetworkError.missingAPIKey
     }
 }

@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import Core
 
 /// HTTP 요청 실행 추상화 프로토콜.
 /// Data 모듈의 Repository가 이 프로토콜을 통해 네트워크 요청을 수행한다.
@@ -27,7 +26,7 @@ public final class URLSessionHTTPClient: HTTPClient {
         let (data, response) = try await session.data(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw WeatherError.networkFailure(statusCode: -1)
+            throw NetworkError.unexpectedResponse
         }
 
         switch httpResponse.statusCode {
@@ -35,11 +34,11 @@ public final class URLSessionHTTPClient: HTTPClient {
             break
         case 401, 403:
             // OpenWeatherMap은 키가 없거나/유효하지 않거나/아직 활성화 전이면 401을 반환한다.
-            throw WeatherError.invalidAPIKey
+            throw NetworkError.unauthorized
         case 404:
-            throw WeatherError.cityNotFound
+            throw NetworkError.notFound
         default:
-            throw WeatherError.networkFailure(statusCode: httpResponse.statusCode)
+            throw NetworkError.server(statusCode: httpResponse.statusCode)
         }
 
         do {
@@ -47,7 +46,7 @@ public final class URLSessionHTTPClient: HTTPClient {
             decoder.keyDecodingStrategy = .useDefaultKeys
             return try decoder.decode(T.self, from: data)
         } catch {
-            throw WeatherError.decodingFailure
+            throw NetworkError.decodingFailed
         }
     }
 }

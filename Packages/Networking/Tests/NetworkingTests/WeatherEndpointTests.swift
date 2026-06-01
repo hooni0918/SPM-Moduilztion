@@ -8,7 +8,6 @@
 import Testing
 @testable import Networking
 import Foundation
-import Core
 
 @Suite("WeatherEndpoint")
 struct WeatherEndpointTests {
