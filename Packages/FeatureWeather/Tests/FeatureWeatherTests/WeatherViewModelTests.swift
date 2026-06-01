@@ -8,7 +8,6 @@
 import Testing
 @testable import FeatureWeather
 import Domain
-import Core
 
 // MARK: - Mock Repository
 
@@ -24,11 +23,11 @@ final class MockWeatherRepo: WeatherRepository, @unchecked Sendable {
         self.forecastResult = forecast
     }
 
-    func fetchCurrentWeather(cityName: String) async throws -> CurrentWeather {
+    func fetchCurrentWeather(city: CityName) async throws -> CurrentWeather {
         try currentWeatherResult.get()
     }
 
-    func fetchForecast(cityName: String) async throws -> Forecast {
+    func fetchForecast(city: CityName) async throws -> Forecast {
         try forecastResult.get()
     }
 }
@@ -58,7 +57,7 @@ struct WeatherViewModelTests {
     func loadWeather_success_setsCurrentWeather() async {
         let vm = makeViewModel(currentWeather: .success(.stub(cityName: "Seoul")))
         await vm.loadWeather()
-        #expect(vm.currentWeather?.cityName == "Seoul")
+        #expect(vm.currentWeather?.city.value == "Seoul")
         #expect(vm.errorMessage == nil)
     }
 
@@ -80,15 +79,17 @@ struct WeatherViewModelTests {
 
     @Test("failure: 현재 날씨 에러 → errorMessage 설정")
     func loadWeather_currentWeatherFails_setsErrorMessage() async {
-        let vm = makeViewModel(currentWeather: .failure(WeatherError.cityNotFound))
+        let vm = makeViewModel(currentWeather: .failure(DomainError.cityNotFound))
         await vm.loadWeather()
         #expect(vm.errorMessage != nil)
         #expect(vm.currentWeather == nil)
     }
 
-    @Test("failure: 네트워크 에러 → errorMessage 에러 설명 포함")
-    func loadWeather_networkError_setsErrorMessage() async {
-        let vm = makeViewModel(currentWeather: .failure(WeatherError.networkFailure(statusCode: 500)))
+    @Test("failure: weatherUnavailable 에러 → errorMessage에 사유 포함")
+    func loadWeather_weatherUnavailable_setsErrorMessage() async {
+        let vm = makeViewModel(
+            currentWeather: .failure(DomainError.weatherUnavailable(reason: "서버 오류가 발생했습니다 (코드: 500)."))
+        )
         await vm.loadWeather()
         #expect(vm.errorMessage?.contains("500") == true)
     }
@@ -97,9 +98,9 @@ struct WeatherViewModelTests {
     func loadWeather_forecastFails_currentWeatherStillShows() async {
         let vm = makeViewModel(
             currentWeather: .success(.stub(cityName: "Paris")),
-            forecast: .failure(WeatherError.decodingFailure)
+            forecast: .failure(DomainError.weatherUnavailable(reason: "디코딩 실패"))
         )
         await vm.loadWeather()
-        #expect(vm.currentWeather?.cityName == "Paris")
+        #expect(vm.currentWeather?.city.value == "Paris")
     }
 }

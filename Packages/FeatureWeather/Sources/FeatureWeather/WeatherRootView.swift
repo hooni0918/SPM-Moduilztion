@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Core
 import DesignSystem
 
 /// 날씨 루트 뷰: 현재 날씨 + 5일 예보를 하나의 스크롤 뷰에 표시한다.
@@ -48,20 +49,20 @@ public struct WeatherRootView: View {
     private var currentWeatherSection: some View {
         if let weather = viewModel.currentWeather {
             VStack(spacing: 8) {
-                Text(weather.cityName)
+                Text(weather.city.value)
                     .font(WeatherTypography.cityName)
                     .foregroundStyle(WeatherColors.primary)
 
-                WeatherIconView(iconCode: weather.iconCode, size: 80)
+                WeatherIconView(iconCode: weather.condition.iconCode, size: 80)
 
-                TemperatureView(celsius: weather.temperatureCelsius)
+                TemperatureView(celsius: weather.temperature.celsius)
 
-                Text(weather.description)
+                Text(weather.condition.description)
                     .font(WeatherTypography.description)
                     .foregroundStyle(WeatherColors.secondary)
 
                 HStack(spacing: 16) {
-                    Label("\(weather.humidity)%", systemImage: "humidity.fill")
+                    Label(weather.humidity.display, systemImage: "humidity.fill")
                     Text("측정: \(DateFormatter.currentWeatherFull.string(from: weather.measuredAt))")
                 }
                 .font(WeatherTypography.caption)
@@ -83,9 +84,9 @@ public struct WeatherRootView: View {
                         ForEach(Array(forecast.items.enumerated()), id: \.offset) { _, item in
                             ForecastCard(
                                 date: item.date,
-                                iconCode: item.iconCode,
-                                temperatureCelsius: item.temperatureCelsius,
-                                description: item.description
+                                iconCode: item.condition.iconCode,
+                                temperatureCelsius: item.temperature.celsius,
+                                description: item.condition.description
                             )
                         }
                     }

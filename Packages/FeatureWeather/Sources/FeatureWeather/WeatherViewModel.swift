@@ -8,7 +8,6 @@
 import Foundation
 import Observation
 import Domain
-import Core
 
 /// 현재 날씨 + 5일 예보를 관리하는 ViewModel.
 /// `@Observable` + `@MainActor`로 Swift 6 strict concurrency를 준수한다.
@@ -62,11 +61,11 @@ public final class WeatherViewModel {
                 do {
                     let weather = try await self.fetchCurrentWeather.execute(cityName: self.cityName)
                     await MainActor.run { self.currentWeather = weather }
-                } catch let error as WeatherError {
+                } catch let error as DomainError {
                     await MainActor.run { self.errorMessage = error.errorDescription }
                 } catch {
                     await MainActor.run {
-                        self.errorMessage = WeatherError.unknown(error.localizedDescription).errorDescription
+                        self.errorMessage = DomainError.weatherUnavailable(reason: error.localizedDescription).errorDescription
                     }
                 }
             }
