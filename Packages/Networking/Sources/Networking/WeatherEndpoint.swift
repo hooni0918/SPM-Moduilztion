@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import Core
 
 /// OpenWeatherMap API 엔드포인트 정의.
 /// Builder 패턴으로 URLRequest를 선언적으로 구성한다.
@@ -22,7 +21,7 @@ public enum WeatherEndpoint {
         var components = URLComponents(string: WeatherEndpoint.baseURL + path)
         components?.queryItems = queryItems
         guard let url = components?.url else {
-            throw WeatherError.networkFailure(statusCode: -1)
+            throw NetworkError.invalidURL
         }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"

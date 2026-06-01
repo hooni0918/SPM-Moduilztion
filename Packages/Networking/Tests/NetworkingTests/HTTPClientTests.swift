@@ -8,16 +8,15 @@
 import Testing
 @testable import Networking
 import Foundation
-import Core
 
 // MARK: - Stub HTTPClient for testing patterns
 
 /// 사전 정의된 결과를 반환하는 StubHTTPClient.
 /// URLProtocol 레이어를 우회해 Swift 6 concurrency 환경에서 안정적으로 동작한다.
 final class StubHTTPClient: HTTPClient, @unchecked Sendable {
-    private let errorToThrow: WeatherError?
+    private let errorToThrow: NetworkError?
 
-    init(throwing error: WeatherError? = nil) {
+    init(throwing error: NetworkError? = nil) {
         self.errorToThrow = error
     }
 
@@ -29,7 +28,7 @@ final class StubHTTPClient: HTTPClient, @unchecked Sendable {
         let json = #"{"status":"ok"}"#
         guard let data = json.data(using: .utf8),
               let result = try? JSONDecoder().decode(T.self, from: data) else {
-            throw WeatherError.decodingFailure
+            throw NetworkError.decodingFailed
         }
         return result
     }
@@ -61,29 +60,29 @@ struct HTTPClientTests {
 
     // MARK: - failure path
 
-    @Test("failure: cityNotFound 에러 전파")
-    func stubClient_throwsCityNotFound_propagates() async throws {
-        let client = StubHTTPClient(throwing: .cityNotFound)
+    @Test("failure: notFound 에러 전파")
+    func stubClient_throwsNotFound_propagates() async throws {
+        let client = StubHTTPClient(throwing: .notFound)
         let request = URLRequest(url: URL(string: "https://example.com")!)
-        await #expect(throws: WeatherError.cityNotFound) {
+        await #expect(throws: NetworkError.notFound) {
             let _: MockResponse = try await client.perform(request)
         }
     }
 
-    @Test("failure: networkFailure 에러 전파")
-    func stubClient_throwsNetworkFailure_propagates() async throws {
-        let client = StubHTTPClient(throwing: .networkFailure(statusCode: 500))
+    @Test("failure: server 에러 전파")
+    func stubClient_throwsServerError_propagates() async throws {
+        let client = StubHTTPClient(throwing: .server(statusCode: 500))
         let request = URLRequest(url: URL(string: "https://example.com")!)
-        await #expect(throws: WeatherError.networkFailure(statusCode: 500)) {
+        await #expect(throws: NetworkError.server(statusCode: 500)) {
             let _: MockResponse = try await client.perform(request)
         }
     }
 
-    @Test("failure: decodingFailure 에러 전파")
-    func stubClient_throwsDecodingFailure_propagates() async throws {
-        let client = StubHTTPClient(throwing: .decodingFailure)
+    @Test("failure: decodingFailed 에러 전파")
+    func stubClient_throwsDecodingFailed_propagates() async throws {
+        let client = StubHTTPClient(throwing: .decodingFailed)
         let request = URLRequest(url: URL(string: "https://example.com")!)
-        await #expect(throws: WeatherError.decodingFailure) {
+        await #expect(throws: NetworkError.decodingFailed) {
             let _: MockResponse = try await client.perform(request)
         }
     }
@@ -106,20 +105,20 @@ struct HTTPClientTests {
         #expect(result.status == "ok")
     }
 
-    @Test("failure: 401은 invalidAPIKey로 매핑 (네트워크 오류로 위장 금지)")
-    func urlSessionClient_401_mapsToInvalidAPIKey() async throws {
+    @Test("failure: 401은 unauthorized로 매핑 (네트워크 오류로 위장 금지)")
+    func urlSessionClient_401_mapsToUnauthorized() async throws {
         let client = makeStubbedClient(statusCode: 401, body: #"{"cod":401,"message":"Invalid API key"}"#)
         let request = URLRequest(url: URL(string: "https://api.openweathermap.org/data/2.5/weather")!)
-        await #expect(throws: WeatherError.invalidAPIKey) {
+        await #expect(throws: NetworkError.unauthorized) {
             let _: MockResponse = try await client.perform(request)
         }
     }
 
-    @Test("failure: 404는 cityNotFound로 매핑")
-    func urlSessionClient_404_mapsToCityNotFound() async throws {
+    @Test("failure: 404는 notFound로 매핑")
+    func urlSessionClient_404_mapsToNotFound() async throws {
         let client = makeStubbedClient(statusCode: 404, body: #"{"cod":"404","message":"city not found"}"#)
         let request = URLRequest(url: URL(string: "https://api.openweathermap.org/data/2.5/weather")!)
-        await #expect(throws: WeatherError.cityNotFound) {
+        await #expect(throws: NetworkError.notFound) {
             let _: MockResponse = try await client.perform(request)
         }
     }
