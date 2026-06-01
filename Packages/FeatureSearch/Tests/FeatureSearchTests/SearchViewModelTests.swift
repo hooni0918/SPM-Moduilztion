@@ -8,7 +8,6 @@
 import Testing
 @testable import FeatureSearch
 import Domain
-import Core
 
 // MARK: - Mock Repository
 
@@ -24,11 +23,11 @@ final class MockSearchRepository: WeatherRepository, @unchecked Sendable {
         self.forecastResult = forecastResult
     }
 
-    func fetchCurrentWeather(cityName: String) async throws -> CurrentWeather {
+    func fetchCurrentWeather(city: CityName) async throws -> CurrentWeather {
         try currentWeatherResult.get()
     }
 
-    func fetchForecast(cityName: String) async throws -> Forecast {
+    func fetchForecast(city: CityName) async throws -> Forecast {
         try forecastResult.get()
     }
 }
@@ -66,6 +65,15 @@ struct SearchViewModelTests {
         #expect(vm.isLoading == false)
     }
 
+    @Test("happy: canSubmit은 2자 이상에서 true")
+    func canSubmit_reflectsDomainRule() async {
+        let vm = makeViewModel()
+        vm.query = "S"
+        #expect(vm.canSubmit == false)
+        vm.query = "Seoul"
+        #expect(vm.canSubmit == true)
+    }
+
     // MARK: - failure path
 
     @Test("failure: 1자 도시명 → errorMessage 설정, selectedCity nil 유지")
@@ -87,7 +95,7 @@ struct SearchViewModelTests {
 
     @Test("failure: Repository 에러 → errorMessage 설정")
     func search_repositoryError_setsErrorMessage() async {
-        let vm = makeViewModel(result: .failure(WeatherError.cityNotFound))
+        let vm = makeViewModel(result: .failure(DomainError.cityNotFound))
         vm.query = "InvalidCity"
         await vm.search()
         #expect(vm.errorMessage != nil)

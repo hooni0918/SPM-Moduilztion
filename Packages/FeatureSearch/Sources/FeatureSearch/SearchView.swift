@@ -7,7 +7,6 @@
 
 import SwiftUI
 import DesignSystem
-import Core
 
 /// 도시 검색 화면.
 /// Composition Root에서 ViewModel이 주입된다.
@@ -86,7 +85,7 @@ public struct SearchView: View {
             .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
-        .disabled(viewModel.isLoading || !viewModel.query.isValidCityQuery)
+        .disabled(viewModel.isLoading || !viewModel.canSubmit)
     }
 
     @ViewBuilder
