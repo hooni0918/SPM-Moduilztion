@@ -8,34 +8,30 @@
 import Foundation
 
 /// 현재 날씨 엔터티.
-/// JSON 어노테이션 없이 순수 Swift 구조체로 정의 — Domain은 직렬화 형식에 의존하지 않는다.
+/// 원시값 대신 Value Object로 구성되어, 잘못된 상태(빈 도시명·범위 밖 습도)는 표현 불가능하다.
 public struct CurrentWeather: Equatable, Sendable {
-    /// 도시 이름 (API 응답 그대로).
-    public let cityName: String
-    /// 섭씨 온도.
-    public let temperatureCelsius: Double
-    /// 습도 (0–100%).
-    public let humidity: Int
-    /// 날씨 상태 설명 (e.g. "구름 많음").
-    public let description: String
-    /// OpenWeatherMap 아이콘 코드 (e.g. "01d").
-    public let iconCode: String
+    /// 도시명.
+    public let city: CityName
+    /// 온도.
+    public let temperature: Temperature
+    /// 습도.
+    public let humidity: Humidity
+    /// 날씨 상태(아이콘 + 설명).
+    public let condition: WeatherCondition
     /// 측정 시각.
     public let measuredAt: Date
 
     public init(
-        cityName: String,
-        temperatureCelsius: Double,
-        humidity: Int,
-        description: String,
-        iconCode: String,
+        city: CityName,
+        temperature: Temperature,
+        humidity: Humidity,
+        condition: WeatherCondition,
         measuredAt: Date
     ) {
-        self.cityName = cityName
-        self.temperatureCelsius = temperatureCelsius
+        self.city = city
+        self.temperature = temperature
         self.humidity = humidity
-        self.description = description
-        self.iconCode = iconCode
+        self.condition = condition
         self.measuredAt = measuredAt
     }
 }
@@ -51,12 +47,15 @@ public extension CurrentWeather {
         measuredAt: Date = Date(timeIntervalSince1970: 0)
     ) -> CurrentWeather {
         CurrentWeather(
-            cityName: cityName,
-            temperatureCelsius: temp,
-            humidity: humidity,
-            description: description,
-            iconCode: iconCode,
+            city: (try? CityName(cityName)) ?? Self.fallbackCity,
+            temperature: Temperature(celsius: temp),
+            humidity: (try? Humidity(humidity)) ?? Self.fallbackHumidity,
+            condition: WeatherCondition(iconCode: iconCode, description: description),
             measuredAt: measuredAt
         )
     }
+
+    // 스텁이 잘못된 입력을 받아도 크래시하지 않도록 하는 안전한 기본값.
+    private static var fallbackCity: CityName { try! CityName("Seoul") }
+    private static var fallbackHumidity: Humidity { try! Humidity(0) }
 }

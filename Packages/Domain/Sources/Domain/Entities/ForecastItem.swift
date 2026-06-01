@@ -10,20 +10,17 @@ import Foundation
 /// 5일 예보의 단일 항목 엔터티 (3시간 단위).
 public struct ForecastItem: Equatable, Sendable {
     public let date: Date
-    public let temperatureCelsius: Double
-    public let description: String
-    public let iconCode: String
+    public let temperature: Temperature
+    public let condition: WeatherCondition
 
     public init(
         date: Date,
-        temperatureCelsius: Double,
-        description: String,
-        iconCode: String
+        temperature: Temperature,
+        condition: WeatherCondition
     ) {
         self.date = date
-        self.temperatureCelsius = temperatureCelsius
-        self.description = description
-        self.iconCode = iconCode
+        self.temperature = temperature
+        self.condition = condition
     }
 }
 
@@ -34,17 +31,21 @@ public extension ForecastItem {
         description: String = "흐림",
         iconCode: String = "04d"
     ) -> ForecastItem {
-        ForecastItem(date: date, temperatureCelsius: temp, description: description, iconCode: iconCode)
+        ForecastItem(
+            date: date,
+            temperature: Temperature(celsius: temp),
+            condition: WeatherCondition(iconCode: iconCode, description: description)
+        )
     }
 }
 
 /// 5일(최대 40개 항목) 예보 컬렉션.
 public struct Forecast: Equatable, Sendable {
-    public let cityName: String
+    public let city: CityName
     public let items: [ForecastItem]
 
-    public init(cityName: String, items: [ForecastItem]) {
-        self.cityName = cityName
+    public init(city: CityName, items: [ForecastItem]) {
+        self.city = city
         self.items = items
     }
 }
@@ -54,6 +55,7 @@ public extension Forecast {
         let items = (0..<count).map { i in
             ForecastItem.stub(date: Date(timeIntervalSince1970: Double(i) * 86400))
         }
-        return Forecast(cityName: cityName, items: items)
+        let city = (try? CityName(cityName)) ?? (try! CityName("Seoul"))
+        return Forecast(city: city, items: items)
     }
 }

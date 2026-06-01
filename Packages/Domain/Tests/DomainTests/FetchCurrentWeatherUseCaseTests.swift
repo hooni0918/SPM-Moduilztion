@@ -7,7 +7,6 @@
 
 import Testing
 @testable import Domain
-import Core
 
 // MARK: - Mock
 
@@ -23,11 +22,11 @@ final class MockWeatherRepository: WeatherRepository, @unchecked Sendable {
         self.forecastResult = forecastResult
     }
 
-    func fetchCurrentWeather(cityName: String) async throws -> CurrentWeather {
+    func fetchCurrentWeather(city: CityName) async throws -> CurrentWeather {
         try currentWeatherResult.get()
     }
 
-    func fetchForecast(cityName: String) async throws -> Forecast {
+    func fetchForecast(city: CityName) async throws -> Forecast {
         try forecastResult.get()
     }
 }
@@ -46,7 +45,7 @@ struct FetchCurrentWeatherUseCaseTests {
         )
         let useCase = FetchCurrentWeatherUseCase(repository: mock)
         let weather = try await useCase.execute(cityName: "Seoul")
-        #expect(weather.cityName == "Seoul")
+        #expect(weather.city.value == "Seoul")
     }
 
     @Test("happy: 앞뒤 공백이 있는 도시명도 정상 처리")
@@ -54,25 +53,25 @@ struct FetchCurrentWeatherUseCaseTests {
         let mock = MockWeatherRepository()
         let useCase = FetchCurrentWeatherUseCase(repository: mock)
         let weather = try await useCase.execute(cityName: "  Seoul  ")
-        #expect(weather.cityName == "Seoul")
+        #expect(weather.city.value == "Seoul")
     }
 
     // MARK: - failure path
 
-    @Test("failure: 1자 도시명은 cityNotFound 에러")
-    func execute_withOneCharCity_throwsCityNotFound() async throws {
+    @Test("failure: 1자 도시명은 invalidCityName 에러")
+    func execute_withOneCharCity_throwsInvalidCityName() async throws {
         let mock = MockWeatherRepository()
         let useCase = FetchCurrentWeatherUseCase(repository: mock)
-        await #expect(throws: WeatherError.cityNotFound) {
+        await #expect(throws: DomainError.invalidCityName) {
             try await useCase.execute(cityName: "S")
         }
     }
 
-    @Test("failure: 빈 문자열은 cityNotFound 에러")
-    func execute_withEmptyCity_throwsCityNotFound() async throws {
+    @Test("failure: 빈 문자열은 invalidCityName 에러")
+    func execute_withEmptyCity_throwsInvalidCityName() async throws {
         let mock = MockWeatherRepository()
         let useCase = FetchCurrentWeatherUseCase(repository: mock)
-        await #expect(throws: WeatherError.cityNotFound) {
+        await #expect(throws: DomainError.invalidCityName) {
             try await useCase.execute(cityName: "")
         }
     }
@@ -80,10 +79,10 @@ struct FetchCurrentWeatherUseCaseTests {
     @Test("failure: Repository 에러가 그대로 전파됨")
     func execute_repositoryThrows_propagatesError() async throws {
         let mock = MockWeatherRepository(
-            currentWeatherResult: .failure(WeatherError.networkFailure(statusCode: 500))
+            currentWeatherResult: .failure(DomainError.cityNotFound)
         )
         let useCase = FetchCurrentWeatherUseCase(repository: mock)
-        await #expect(throws: WeatherError.networkFailure(statusCode: 500)) {
+        await #expect(throws: DomainError.cityNotFound) {
             try await useCase.execute(cityName: "Seoul")
         }
     }

@@ -5,8 +5,6 @@
 //  Created by 이지훈 on 5/27/26.
 //
 
-import Core
-
 /// 특정 도시의 현재 날씨를 가져오는 유스케이스.
 /// Repository 프로토콜에만 의존하여 테스트가 용이하다.
 public struct FetchCurrentWeatherUseCase: Sendable {
@@ -16,12 +14,11 @@ public struct FetchCurrentWeatherUseCase: Sendable {
         self.repository = repository
     }
 
-    /// - Parameter cityName: 검색할 도시명 (공백 trim 후 최소 2자 이상).
-    /// - Throws: `WeatherError.cityNotFound` 도시명이 너무 짧거나 찾을 수 없을 때.
+    /// - Parameter cityName: 검색할 도시명(정규화 전 원본). UI 경계에서는 원시 String을 받는다.
+    /// - Throws: `DomainError.invalidCityName` 도시명이 도메인 규칙을 만족하지 못할 때.
     public func execute(cityName: String) async throws -> CurrentWeather {
-        guard cityName.isValidCityQuery else {
-            throw WeatherError.cityNotFound
-        }
-        return try await repository.fetchCurrentWeather(cityName: cityName.trimmed)
+        // 검증 = CityName Value Object 생성. 규칙 위반이면 여기서 throw.
+        let city = try CityName(cityName)
+        return try await repository.fetchCurrentWeather(city: city)
     }
 }

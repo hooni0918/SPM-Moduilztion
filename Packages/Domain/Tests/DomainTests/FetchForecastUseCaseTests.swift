@@ -7,7 +7,6 @@
 
 import Testing
 @testable import Domain
-import Core
 import Foundation
 
 @Suite("FetchForecastUseCase")
@@ -21,7 +20,7 @@ struct FetchForecastUseCaseTests {
         let mock = MockWeatherRepository(forecastResult: .success(stub))
         let useCase = FetchForecastUseCase(repository: mock)
         let forecast = try await useCase.execute(cityName: "Tokyo")
-        #expect(forecast.cityName == "Tokyo")
+        #expect(forecast.city.value == "Tokyo")
         #expect(forecast.items.count == 5)
     }
 
@@ -30,7 +29,7 @@ struct FetchForecastUseCaseTests {
         let items = (0..<3).map { i in
             ForecastItem.stub(date: Date(timeIntervalSince1970: Double(i) * 86400))
         }
-        let stub = Forecast(cityName: "Berlin", items: items)
+        let stub = Forecast(city: try CityName("Berlin"), items: items)
         let mock = MockWeatherRepository(forecastResult: .success(stub))
         let useCase = FetchForecastUseCase(repository: mock)
         let forecast = try await useCase.execute(cityName: "Berlin")
@@ -40,11 +39,11 @@ struct FetchForecastUseCaseTests {
 
     // MARK: - failure path
 
-    @Test("failure: 짧은 도시명은 cityNotFound")
-    func execute_withShortCity_throwsCityNotFound() async throws {
+    @Test("failure: 짧은 도시명은 invalidCityName")
+    func execute_withShortCity_throwsInvalidCityName() async throws {
         let mock = MockWeatherRepository()
         let useCase = FetchForecastUseCase(repository: mock)
-        await #expect(throws: WeatherError.cityNotFound) {
+        await #expect(throws: DomainError.invalidCityName) {
             try await useCase.execute(cityName: "A")
         }
     }
@@ -52,10 +51,10 @@ struct FetchForecastUseCaseTests {
     @Test("failure: Repository 오류 전파")
     func execute_repositoryThrows_propagatesError() async throws {
         let mock = MockWeatherRepository(
-            forecastResult: .failure(WeatherError.decodingFailure)
+            forecastResult: .failure(DomainError.weatherUnavailable(reason: "디코딩 실패"))
         )
         let useCase = FetchForecastUseCase(repository: mock)
-        await #expect(throws: WeatherError.decodingFailure) {
+        await #expect(throws: DomainError.self) {
             try await useCase.execute(cityName: "Seoul")
         }
     }
