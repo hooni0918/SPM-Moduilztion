@@ -19,9 +19,4 @@ public extension String {
         let t = trimmed
         return t.isEmpty ? nil : t
     }
-
-    /// 도시명 검색에서 사용하는 최소 글자 수 검증 (2자 이상).
-    var isValidCityQuery: Bool {
-        trimmed.count >= 2
-    }
 }
