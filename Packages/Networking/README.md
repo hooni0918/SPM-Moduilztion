@@ -10,9 +10,11 @@ OpenWeatherMap API와의 통신에 필요한 HTTP 클라이언트, 엔드포인�
 `Networking` 모듈은 외부 API 호출과 관련된 모든 관심사를 캡슐화합니다.  
 상위 레이어(Data, Feature 등)는 이 모듈이 노출하는 `HTTPClient` 프로토콜과 `WeatherEndpoint` 열거형만 알면 되며, URLSession 세부 구현에 의존하지 않습니다.
 
+네트워크 실패는 이 모듈 전용 에러인 `NetworkError`로 표현됩니다. `NetworkError`는 HTTP·디코딩 같은 **인프라 세부사항만** 담으며, 도메인 의미(예: "도시를 찾을 수 없음")는 표현하지 않습니다.
+
 - **플랫폼**: iOS 17+, macOS 14+
 - **Swift**: Swift 6 (strict concurrency)
-- **의존성**: `Core` 모듈만
+- **의존성**: 패키지 매니페스트(`Package.swift`)상으로는 `Core`에 의존하지만, 실제 소스 코드는 더 이상 `Core`를 `import`하지 않습니다 (아래 [의존성](#의존성) 참고)
 
 ---
 
@@ -41,6 +43,19 @@ SPM 테스트나 CI 환경처럼 번들을 사용할 수 없는 경우에는 환
 `URLSessionHTTPClient`는 Swift Concurrency(`async/await`)를 활용해 HTTP 요청을 수행합니다.  
 `HTTPClient` 프로토콜을 통해 추상화되어 있으므로, 테스트 시 Mock 구현체로 교체하기 쉽습니다.
 
+### 인프라 에러와 계층 분리 (anti-corruption boundary)
+
+`Networking`이 던지는 모든 에러는 이 모듈 전용 타입인 `NetworkError`입니다.  
+`NetworkError`는 HTTP 상태 코드·디코딩 실패 같은 **인프라 세부사항만** 표현하며, 의도적으로 도메인 개념을 담지 않습니다.
+
+이 에러는 도메인 계층으로 직접 새지 않습니다. `Data` 계층의 `WeatherRepositoryImpl`이 `NetworkError`를 받아 `DomainError`로 번역하는 **부패 방지 경계(anti-corruption boundary)** 역할을 맡습니다. 그 결과 `Domain`은 HTTP 401/404 같은 전송 계층 세부사항을 전혀 알지 못하며, 인프라 구현이 바뀌어도 도메인 규칙은 영향을 받지 않습니다.
+
+```
+Networking (NetworkError)
+    └─ Data (WeatherRepositoryImpl) ── 번역(translate) ──> DomainError
+         └─ Domain (HTTP 상태 코드를 모름)
+```
+
 ---
 
 ## API 키 보안 전략
@@ -53,7 +68,7 @@ SPM 테스트나 CI 환경처럼 번들을 사용할 수 없는 경우에는 환
 | CI/테스트 | 환경 변수 `OPENWEATHER_API_KEY` 폴백 |
 
 > `APIKeyProvider`는 키 문자열이 빈 값이거나 미치환 상태(`$(OPENWEATHER_API_KEY)`)인 경우  
-> `WeatherError.missingAPIKey`를 던져 런타임에 즉시 문제를 인지할 수 있도록 합니다.
+> `NetworkError.missingAPIKey`를 던져 런타임에 즉시 문제를 인지할 수 있도록 합니다.
 
 ---
 
@@ -98,6 +113,35 @@ SPM 테스트나 CI 환경처럼 번들을 사용할 수 없는 경우에는 환
 
 ## 주요 구성 요소
 
+### `NetworkError` (열거형)
+
+```swift
+public enum NetworkError: Error, Equatable, Sendable {
+    case invalidURL
+    case unexpectedResponse
+    case unauthorized
+    case notFound
+    case server(statusCode: Int)
+    case decodingFailed
+    case missingAPIKey
+}
+```
+
+네트워크 계층의 **인프라 전용 에러**입니다. `Networking`의 모든 구성 요소(`URLSessionHTTPClient`, `WeatherEndpoint`, `APIKeyProvider`)는 실패 시 이 타입을 던집니다.  
+HTTP·디코딩 같은 전송 계층 세부사항만 담으며, 도메인 의미는 표현하지 않습니다. 도메인으로의 번역은 `Data` 계층이 담당합니다 (위 [인프라 에러와 계층 분리](#인프라-에러와-계층-분리-anti-corruption-boundary) 참고).
+
+| 케이스 | 발생 조건 |
+|--------|-----------|
+| `invalidURL` | `URLComponents`로 URL을 구성하지 못함 |
+| `unexpectedResponse` | 응답을 `HTTPURLResponse`로 캐스팅하지 못함 |
+| `unauthorized` | HTTP 401 / 403 (키 없음·무효·미활성 포함) |
+| `notFound` | HTTP 404 |
+| `server(statusCode:)` | 그 외 서버 응답 실패 (상태 코드 동봉) |
+| `decodingFailed` | 응답 본문 디코딩 실패 |
+| `missingAPIKey` | 앱 환경에서 API 키를 찾지 못함 |
+
+---
+
 ### `HTTPClient` (프로토콜)
 
 ```swift
@@ -121,13 +165,17 @@ public final class URLSessionHTTPClient: HTTPClient {
 ```
 
 `URLSession`을 사용한 기본 구현체입니다.  
-HTTP 상태 코드에 따라 적절한 `WeatherError`를 던지며, 응답 데이터를 `JSONDecoder`로 디코딩합니다.
+HTTP 상태 코드에 따라 적절한 `NetworkError`를 던지며, 응답 데이터를 `JSONDecoder`로 디코딩합니다.
 
 | 상태 코드 | 처리 |
 |-----------|------|
 | 200–299 | 정상 디코딩 후 반환 |
-| 404 | `WeatherError.cityNotFound` |
-| 그 외 | `WeatherError.networkFailure(statusCode:)` |
+| 401 · 403 | `NetworkError.unauthorized` |
+| 404 | `NetworkError.notFound` |
+| 그 외 | `NetworkError.server(statusCode:)` |
+| (디코딩 실패) | `NetworkError.decodingFailed` |
+
+> 응답을 `HTTPURLResponse`로 캐스팅하지 못하면 `NetworkError.unexpectedResponse`를 던집니다.
 
 ---
 
@@ -168,7 +216,7 @@ public enum APIKeyProvider {
 1. `Bundle.main.infoDictionary["OPENWEATHER_API_KEY"]` — 앱 타겟 (xcconfig 주입)
 2. `ProcessInfo.processInfo.environment["OPENWEATHER_API_KEY"]` — SPM 테스트 / CI
 
-두 곳 모두에서 유효한 키를 찾지 못하면 `WeatherError.missingAPIKey`를 던집니다.
+두 곳 모두에서 유효한 키를 찾지 못하면 `NetworkError.missingAPIKey`를 던집니다.
 
 ---
 
@@ -176,10 +224,28 @@ public enum APIKeyProvider {
 
 ```
 Networking
-    └─ Core   (WeatherError, 도메인 공통 타입)
+    └─ Core   (Package.swift 매니페스트상 선언, 실제 소스에서는 미사용)
 ```
 
-`Core` 모듈만 의존합니다. `Feature`, `Data` 등 상위 레이어는 이 모듈을 단방향으로 참조합니다.
+`Package.swift`에는 여전히 `Core` 의존성이 선언되어 있지만, **소스 코드는 더 이상 `Core`를 `import`하지 않습니다.**  
+이전에는 `Core.WeatherError`를 던졌으나, DDD 리팩터링 이후 `Networking`은 자기 모듈의 `NetworkError`만 던집니다. 따라서 `Networking`은 네트워크 인프라 관심사만 가진 독립 모듈이 되었습니다.
+
+`Feature`, `Data` 등 상위 레이어는 이 모듈을 단방향으로 참조합니다.
+
+> 매니페스트의 `Core` 의존성은 실제 코드에서 사용되지 않으므로, 추후 정리(제거) 대상입니다.
+
+---
+
+## 테스트 구성
+
+`Tests/NetworkingTests`는 [swift-testing](https://github.com/swiftlang/swift-testing) 기반으로 작성되어 있습니다.
+
+| 파일 | Suite | 테스트 수 | 검증 내용 |
+|------|-------|-----------|-----------|
+| `HTTPClientTests.swift` | `WeatherEndpoint + HTTPClient 통합` | 8 | Stub 응답 반환, `NetworkError` 전파(`notFound`·`server`·`decodingFailed`), 그리고 `MockURLProtocol`로 실제 상태 코드 매핑(200·401→`unauthorized`·404→`notFound`) 검증 |
+| `WeatherEndpointTests.swift` | `WeatherEndpoint` | 4 | `currentWeather`·`forecast` URL 구성, GET 메서드, 빈 도시명 쿼리 파라미터 검증 |
+
+`StubHTTPClient`(프로토콜 수준 교체)와 `MockURLProtocol`(`URLSession` 응답 가로채기) 두 가지 더블을 함께 사용해, 인터페이스 계약과 실제 상태 코드 매핑을 모두 다룹니다.
 
 ---
 

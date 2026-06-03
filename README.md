@@ -64,10 +64,12 @@
              │               │
     ┌────────▼───────────────▼──────────────────┐
     │              Domain                        │
-    │  CurrentWeather · Forecast · ForecastItem  │
+    │  Entities: CurrentWeather·Forecast·…       │
+    │  ValueObjects: CityName·Temperature·       │
+    │                Humidity·WeatherCondition   │
+    │  DomainError (도메인 전용 에러)             │
     │  WeatherRepository (protocol)              │
-    │  FetchCurrentWeatherUseCase                │
-    │  FetchForecastUseCase                      │
+    │  FetchCurrentWeatherUseCase·FetchForecast… │
     └────────────────────┬──────────────────────┘
                          │ implements
     ┌────────────────────▼──────────────────────┐
@@ -82,13 +84,14 @@
     │  HTTPClient (protocol)                     │
     │  URLSessionHTTPClient                      │
     │  WeatherEndpoint · APIKeyProvider          │
+    │  NetworkError (인프라 전용 에러)            │
     └────────────────────┬──────────────────────┘
                          │
     ┌────────────────────▼──────────────────────┐
     │                 Core                       │
     │  DateFormatter+Extension                   │
-    │  String+Extension                          │
-    │  WeatherError                              │
+    │  String+Extension (trimmed · nilIfEmpty)   │
+    │  (에러 타입 없음 — Networking/Domain로 분리)│
     └───────────────────────────────────────────┘
 
     ┌─────────────────────────────────────────┐
@@ -278,9 +281,9 @@ python3 scripts/korean_ratio.py -v
 
 | 모듈 | 역할 | README |
 |------|------|--------|
-| [Core](Packages/Core/README.md) | 공통 유틸리티, 에러 타입 | ✅ |
+| [Core](Packages/Core/README.md) | 공통 유틸리티 (날짜·문자열) | ✅ |
 | [Networking](Packages/Networking/README.md) | HTTP 클라이언트, API 엔드포인트 | ✅ |
-| [Domain](Packages/Domain/README.md) | 비즈니스 로직, 엔터티, Repository 프로토콜 | ✅ |
+| [Domain](Packages/Domain/README.md) | 비즈니스 로직, 엔터티, Value Object, Repository 프로토콜 | ✅ |
 | [Data](Packages/Data/README.md) | Repository 구현체, DTO, Mapper | ✅ |
 | [DesignSystem](Packages/DesignSystem/README.md) | UI 컴포넌트, 색상, 타이포그래피 | ✅ |
 | [FeatureSearch](Packages/FeatureSearch/README.md) | 도시 검색 화면 | ✅ |
@@ -289,6 +292,32 @@ python3 scripts/korean_ratio.py -v
 ---
 
 ## 설계 의도 및 트레이드오프
+
+### 도메인 모델링: Value Object & 에러 계층 분리
+
+이 프로젝트는 원시 타입(`String`·`Double`·`Int`) 대신 **Value Object**로 도메인을 모델링합니다.
+목표는 "잘못된 상태를 표현 자체가 불가능하게(make illegal states unrepresentable)" 만드는 것입니다.
+
+| Value Object | 대체한 원시값 | 생성자에서 강제하는 불변식 |
+|---|---|---|
+| `CityName` | `String` | 공백 제거 후 2자 이상 (실패 시 `throw DomainError.invalidCityName`) |
+| `Temperature` | `Double` | 섭씨 단일 원천 + 화씨/반올림/표시 포맷을 한곳에 캡슐화 |
+| `Humidity` | `Int` | 0~100% 범위 (실패 시 `throw DomainError.invalidHumidity`) |
+| `WeatherCondition` | `String` × 2 | 항상 함께 다니는 `iconCode` + `description`를 하나로 묶음 |
+
+덕분에 도시명 검증 규칙이 `String` 확장이나 ViewModel에 흩어지지 않고 `CityName` 한 곳에 모입니다.
+UseCase의 검증은 곧 `CityName` 생성이며(`try CityName(raw)`), ViewModel의 버튼 활성화도 같은 규칙을 재사용합니다.
+
+에러도 **계층별로 분리**했습니다. 인프라 세부사항(HTTP 상태코드·JSON 디코딩)이 도메인으로 새지 않도록:
+
+| 에러 타입 | 위치 | 표현 범위 |
+|---|---|---|
+| `NetworkError` | Networking | 인프라 전용 — `unauthorized`·`notFound`·`server(statusCode:)`·`decodingFailed`·`missingAPIKey` |
+| `DomainError` | Domain | 비즈니스 어휘 — `invalidCityName`·`cityNotFound`·`invalidHumidity`·`weatherUnavailable(reason:)` |
+
+`WeatherRepositoryImpl`(Data)이 **anti-corruption 경계** 역할을 합니다.
+`NetworkError`를 받아 `DomainError`로 번역(예: `notFound → cityNotFound`)하므로, **Domain 계층은 HTTP·JSON을 전혀 모릅니다.**
+이전에는 `Core.WeatherError` 하나가 네트워크 상태코드와 도메인 개념을 뒤섞고 있었고, 이번에 제거했습니다.
 
 ### 왜 SPM 로컬 패키지인가?
 

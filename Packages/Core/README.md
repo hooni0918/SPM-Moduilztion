@@ -13,11 +13,10 @@ Core는 날씨 앱의 모든 모듈이 공유해야 하는 **순수 Swift 코드
 - 네트워크·데이터 계층에도 의존하지 않습니다.
 - Swift 6 Concurrency(strict concurrency checking) 를 완전히 준수합니다.
 
-주요 역할은 다음 세 가지입니다.
+주요 역할은 다음 두 가지입니다.
 
 1. **날씨 도메인 전용 날짜 포맷** — 여러 모듈이 동일한 문자열 형식을 출력하도록 `DateFormatter` 인스턴스를 한 곳에서 정의합니다.
-2. **문자열 유틸리티** — 도시명 입력 검증·정제 로직을 재사용 가능한 `String` 확장으로 제공합니다.
-3. **전역 에러 타입** — 네트워크·파싱·도메인 에러를 단일 `WeatherError` 열거형으로 표현해 계층 간 에러 전파를 단순하게 만듭니다.
+2. **문자열 유틸리티** — 도시명 입력 정제에 사용하는 공백 제거·빈 값 처리 로직을 재사용 가능한 `String` 확장으로 제공합니다.
 
 ---
 
@@ -31,9 +30,16 @@ Clean Architecture에서 도메인 계층은 외부 세부사항을 몰라야 �
 
 `DateFormatter` 인스턴스 생성은 비용이 큽니다. 각 모듈이 독립적으로 인스턴스를 생성하면 포맷 불일치와 성능 저하가 동시에 발생합니다. Core에 `static let` 으로 한 번만 생성해 공유함으로써 두 문제를 모두 해소합니다.
 
-### 에러 타입의 중앙화
+### 에러 타입을 Core에서 분리한 이유
 
-에러 타입이 모듈마다 분산되면 상위 계층에서 `switch` 분기가 폭발적으로 늘어납니다. `WeatherError` 하나로 통일해 UI 계층이 단일 타입만 처리하도록 합니다.
+과거 Core에는 `WeatherError` 라는 단일 에러 열거형이 있었습니다. 그러나 이 타입은 HTTP `statusCode`·JSON 디코딩 실패 같은 **인프라 개념**과 "도시를 찾을 수 없음" 같은 **도메인 개념**을 한 enum에 뒤섞고 있었습니다. 서로 다른 관심사가 한 타입에 묶이면 인프라 사정 변화가 도메인 어휘를 오염시키고, 그 반대도 일어납니다.
+
+그래서 에러를 책임에 따라 두 곳으로 분리했습니다.
+
+- `NetworkError` — Networking 모듈 소유. HTTP 상태 코드·디코딩 실패 등 **인프라 전용** 어휘만 표현합니다.
+- `DomainError` — Domain 모듈 소유. 비즈니스 규칙 위반 등 **도메인 전용** 어휘만 표현합니다.
+
+이 분리 이후 **Core는 더 이상 어떤 에러 타입도 소유하지 않습니다**. Core는 Clean Architecture의 한 "레이어"라기보다 표준 라이브러리를 확장하는 **Shared Kernel**에 가깝습니다. 따라서 에러처럼 계층별 의미가 명확한 타입은 그 의미를 가진 모듈(Domain·Networking)이 직접 소유하는 편이 옳습니다.
 
 ---
 
@@ -43,8 +49,8 @@ Clean Architecture에서 도메인 계층은 외부 세부사항을 몰라야 �
 |---|---|
 | 각 모듈에 `DateFormatter` 분산 정의 | 포맷 불일치 위험 ↑, 인스턴스 중복 생성으로 성능 저하 |
 | `Foundation` 외 외부 라이브러리 사용 | Core의 의존성 없는 원칙을 깨뜨리며, 빌드 그래프 복잡도 증가 |
-| `WeatherError` 를 각 계층별로 분리 | UI 계층에서 에러 매핑 코드 중복 발생, 단일 책임 원칙 위배 |
-| `String` 검증 로직을 ViewModel에 삽입 | 재사용 불가, 테스트 격리 어려움 |
+| 단일 `WeatherError` 를 Core에 유지 | 인프라 개념과 도메인 개념이 한 enum에 뒤섞여 관심사 분리 위배. `NetworkError`·`DomainError` 로 각 모듈이 소유하도록 분리함 |
+| 도시명 검증 규칙을 Core `String` 확장에 유지 | "2자 이상" 같은 규칙은 도메인 규칙이므로 Domain 모듈의 `CityName` Value Object 가 소유하는 편이 옳음 |
 
 Core가 커질 위험에 대한 트레이드오프: 모듈이 많아질수록 Core에 편의 코드를 몰아넣고 싶은 유혹이 생깁니다. **날씨 도메인에 직결되지 않은 범용 유틸리티는 Core에 추가하지 않는 것**을 원칙으로 합니다.
 
@@ -72,44 +78,21 @@ let full  = DateFormatter.currentWeatherFull.string(from: Date()) // "2024년 5�
 
 ### `String+Extension`
 
-도시명 입력 정제·검증에 사용하는 세 가지 연산 프로퍼티입니다.
+도시명 입력 정제에 사용하는 두 가지 연산 프로퍼티입니다.
 
 | 프로퍼티 | 반환 타입 | 동작 |
 |---|---|---|
 | `trimmed` | `String` | 앞뒤 공백·개행 제거 |
 | `nilIfEmpty` | `String?` | 공백 제거 후 비어 있으면 `nil` |
-| `isValidCityQuery` | `Bool` | 공백 제거 후 2자 이상이면 `true` |
 
 ```swift
 // 사용 예
 "  Seoul  ".trimmed          // "Seoul"
 "   ".nilIfEmpty             // nil
-"Seoul".isValidCityQuery     // true
-"S".isValidCityQuery         // false
+"Seoul".nilIfEmpty           // "Seoul"
 ```
 
----
-
-### `WeatherError`
-
-앱 전역 에러 열거형입니다. `Error`, `Equatable`, `Sendable`, `LocalizedError` 를 모두 채택합니다.
-
-| 케이스 | 설명 |
-|---|---|
-| `.networkFailure(statusCode:)` | HTTP 오류 (상태 코드 포함) |
-| `.cityNotFound` | 도시명 조회 실패 |
-| `.decodingFailure` | JSON 디코딩 실패 |
-| `.missingAPIKey` | API 키 미설정 |
-| `.unknown(String)` | 그 외 예상치 못한 오류 |
-
-```swift
-// 사용 예
-do {
-    try await weatherService.fetch(city: "Seoul")
-} catch let error as WeatherError {
-    print(error.errorDescription ?? "")
-}
-```
+> 도시명의 "2자 이상" 같은 검증 규칙은 도메인 규칙이므로 Core가 아니라 Domain 모듈의 `CityName` Value Object 생성자가 소유합니다.
 
 ---
 
@@ -159,16 +142,12 @@ swift test
 ```bash
 # String+Extension 테스트만
 swift test --filter StringExtensionTests
-
-# WeatherError 테스트만
-swift test --filter WeatherErrorTests
 ```
 
 ### 테스트 구성
 
 | 테스트 파일 | 스위트 | 테스트 수 |
 |---|---|---|
-| `StringExtensionTests.swift` | `String+Extension` | 6 |
-| `WeatherErrorTests.swift` | `WeatherError` | 4 |
+| `StringExtensionTests.swift` | `String+Extension` | 4 |
 
 모든 테스트는 Swift Testing 프레임워크(`@Suite`, `@Test`, `#expect`)를 사용합니다.

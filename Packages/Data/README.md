@@ -10,13 +10,56 @@
 
 ## 설계 의도
 
-### DTO + Mapper 패턴
+### DTO + Mapper 패턴 (VO 생성 = 검증 지점)
 
 서버 응답 형태와 앱 내부 모델을 분리하기 위해 DTO와 Mapper를 명시적으로 분리했습니다.
 
 - **DTO**는 `Codable`만 채택하며 서버 스펙을 그대로 반영합니다. 서버 응답 키 이름이 바뀌어도 DTO만 수정하면 됩니다.
-- **Mapper**는 DTO → Domain Entity 변환 로직을 한 곳에 모아 테스트를 용이하게 합니다.
+- **Mapper**는 DTO → Domain Entity 변환 로직을 한 곳에 모읍니다. 엔터티가 Value Object(`CityName`·`Temperature`·`Humidity`·`WeatherCondition`)로 구성되고 VO 생성자가 불변식을 검증하므로, **Mapper는 `throws`** 입니다. 즉 매핑 시점이 곧 도메인 불변식 검증 시점입니다.
 - Domain Entity는 `Codable`을 채택하지 않으므로 직렬화 세부 사항이 도메인 계층으로 누수되지 않습니다.
+
+```swift
+enum WeatherMapper {
+    static func toDomain(_ dto: CurrentWeatherDTO) throws -> CurrentWeather {
+        CurrentWeather(
+            city: try CityName(dto.name),                 // 2자 미만이면 throw
+            temperature: Temperature(celsius: dto.main.temp),
+            humidity: try Humidity(dto.main.humidity),     // 0~100 밖이면 throw
+            condition: WeatherCondition(iconCode: dto.weather.first?.icon ?? "",
+                                        description: dto.weather.first?.description ?? ""),
+            measuredAt: Date(timeIntervalSince1970: dto.dt)
+        )
+    }
+    static func toDomain(_ dto: ForecastDTO) throws -> Forecast { /* 동일 패턴 */ }
+}
+```
+
+### 에러 번역 — Anti-Corruption Boundary
+
+`WeatherRepositoryImpl`은 네트워크에서 올라온 **인프라 에러(`Networking.NetworkError`)를 도메인 에러(`Domain.DomainError`)로 번역**합니다. 이 경계 덕분에 Domain 계층은 HTTP 상태코드·JSON 디코딩 같은 세부사항을 전혀 모릅니다.
+
+```swift
+public func fetchCurrentWeather(city: CityName) async throws -> CurrentWeather {
+    do {
+        let request = try WeatherEndpoint.currentWeather(cityName: city.value, apiKey: apiKey).asURLRequest()
+        let dto: CurrentWeatherDTO = try await httpClient.perform(request)
+        return try WeatherMapper.toDomain(dto)
+    } catch let error as NetworkError {
+        throw Self.mapToDomain(error)   // 인프라 → 도메인 번역
+    }
+}
+```
+
+| NetworkError (인프라) | → DomainError (도메인) |
+|---|---|
+| `.notFound` (404) | `.cityNotFound` |
+| `.unauthorized` (401/403) | `.weatherUnavailable(reason: "API 키 …")` |
+| `.missingAPIKey` | `.weatherUnavailable(reason: "API 키 미설정 …")` |
+| `.decodingFailed` | `.weatherUnavailable(reason: "데이터 형식 …")` |
+| `.server(code)` | `.weatherUnavailable(reason: "서버 오류 (코드: …)")` |
+| `.unexpectedResponse` / `.invalidURL` | `.weatherUnavailable(reason: "네트워크 응답 …")` |
+
+> Repository 메서드 시그니처도 원시 `String`이 아닌 `CityName`을 받습니다(`fetchCurrentWeather(city:)`). 이미 검증된 값만 데이터 계층에 도달합니다.
 
 ### 캐싱 제외 (Pure Network-to-Domain Mapping)
 
@@ -54,12 +97,11 @@ Data는 Domain을 알지만, Domain은 Data를 모릅니다. Feature 모듈은 D
 ## 의존성
 
 ```
-Core
 Domain
 Networking
 ```
 
-Data는 이 세 모듈만 import합니다. App 타겟이나 Feature 모듈을 절대 참조하지 않습니다.
+Data 소스는 `Domain`·`Networking`(+`Foundation`)만 import합니다. (리팩터링 이전엔 `Core.WeatherError` 때문에 Core도 import했으나, 에러가 `DomainError`/`NetworkError`로 분리되며 불필요해졌습니다. `Package.swift`의 Core 의존성은 정리 대상으로 남아 있습니다.) App 타겟이나 Feature 모듈은 절대 참조하지 않습니다.
 
 ## 테스트 실행
 
