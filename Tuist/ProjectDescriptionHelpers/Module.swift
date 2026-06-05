@@ -60,12 +60,26 @@ public extension Project {
     }
 }
 
+// MARK: - 모듈 경로 (레이어별 폴더)
+
+/// 모듈 이름 → 레포 루트 기준 디렉터리 경로.
+/// 워크스페이스 네비게이터를 의존성 레이어대로 그룹핑하기 위해 폴더를 나눈다.
+public let modulePaths: [String: String] = [
+    "Core": "Modules/Foundation/Core",
+    "Networking": "Modules/Foundation/Networking",
+    "Domain": "Modules/Domain/Domain",
+    "Data": "Modules/Data/Data",
+    "DesignSystem": "Modules/Design/DesignSystem",
+    "FeatureWeather": "Modules/Features/FeatureWeather",
+    "FeatureSearch": "Modules/Features/FeatureSearch",
+]
+
 // MARK: - 모듈 간 의존성 헬퍼
 
 public extension TargetDependency {
     /// 다른 모듈 프로젝트의 프레임워크 타깃에 대한 의존성.
-    /// 멀티프로젝트 워크스페이스이므로 프로젝트 경로로 참조한다.
+    /// 멀티프로젝트 워크스페이스이므로 프로젝트 경로(레이어 폴더 포함)로 참조한다.
     static func module(_ name: String) -> TargetDependency {
-        .project(target: name, path: .relativeToRoot("Modules/\(name)"))
+        .project(target: name, path: .relativeToRoot(modulePaths[name] ?? "Modules/\(name)"))
     }
 }
