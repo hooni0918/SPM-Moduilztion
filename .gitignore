@@ -14,6 +14,14 @@ DerivedData/
 .build/
 .swiftpm/
 
+# Tuist (생성 산출물 — Project.swift/Tuist.swift만 커밋한다)
+*.xcodeproj
+*.xcworkspace
+.tuist/
+Derived/
+graph.png
+graph.dot
+
 # API Keys (절대 커밋하지 말 것)
 Secrets.xcconfig
 *.xcconfig
