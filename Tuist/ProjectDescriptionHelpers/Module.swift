@@ -65,11 +65,12 @@ public extension Project {
 /// 모듈 이름 → 레포 루트 기준 디렉터리 경로.
 /// 워크스페이스 네비게이터를 의존성 레이어대로 그룹핑하기 위해 폴더를 나눈다.
 public let modulePaths: [String: String] = [
+    // 여러 모듈이 모인 레이어만 폴더로 묶고, 단일 모듈은 Modules 바로 아래에 둔다.
     "Core": "Modules/Foundation/Core",
     "Networking": "Modules/Foundation/Networking",
-    "Domain": "Modules/Domain/Domain",
-    "Data": "Modules/Data/Data",
-    "DesignSystem": "Modules/Design/DesignSystem",
+    "Domain": "Modules/Domain",
+    "Data": "Modules/Data",
+    "DesignSystem": "Modules/DesignSystem",
     "FeatureWeather": "Modules/Features/FeatureWeather",
     "FeatureSearch": "Modules/Features/FeatureSearch",
 ]
