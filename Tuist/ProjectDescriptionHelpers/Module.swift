@@ -36,7 +36,8 @@ public extension Project {
                 .target(
                     name: name,
                     destinations: .iOS,
-                    product: .framework,
+                    // SPM .library(기본 static)와 동일하게 정적 링크
+                    product: .staticFramework,
                     bundleId: "\(bundlePrefix).\(name)",
                     deploymentTargets: iOSDeployment,
                     infoPlist: .default,
