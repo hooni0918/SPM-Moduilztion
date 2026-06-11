@@ -7,13 +7,9 @@ let package = Package(
     products: [
         .library(name: "Domain", targets: ["Domain"]),
     ],
-    dependencies: [
-        .package(path: "../Core"),
-    ],
     targets: [
         .target(
             name: "Domain",
-            dependencies: ["Core"],
             path: "Sources/Domain",
             swiftSettings: [
                 .swiftLanguageMode(.v6)
