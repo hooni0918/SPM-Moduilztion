@@ -23,7 +23,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FeatureWeatherTests",
-            dependencies: ["FeatureWeather", "Core", "Domain"],
+            dependencies: ["FeatureWeather", "Domain"],
             path: "Tests/FeatureWeatherTests",
             swiftSettings: [
                 .swiftLanguageMode(.v6)
