@@ -8,14 +8,13 @@ let package = Package(
         .library(name: "FeatureSearch", targets: ["FeatureSearch"]),
     ],
     dependencies: [
-        .package(path: "../Core"),
         .package(path: "../Domain"),
         .package(path: "../DesignSystem"),
     ],
     targets: [
         .target(
             name: "FeatureSearch",
-            dependencies: ["Core", "Domain", "DesignSystem"],
+            dependencies: ["Domain", "DesignSystem"],
             path: "Sources/FeatureSearch",
             swiftSettings: [
                 .swiftLanguageMode(.v6)
@@ -23,7 +22,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FeatureSearchTests",
-            dependencies: ["FeatureSearch", "Core", "Domain"],
+            dependencies: ["FeatureSearch", "Domain"],
             path: "Tests/FeatureSearchTests",
             swiftSettings: [
                 .swiftLanguageMode(.v6)
