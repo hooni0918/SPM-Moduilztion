@@ -7,13 +7,9 @@ let package = Package(
     products: [
         .library(name: "Networking", targets: ["Networking"]),
     ],
-    dependencies: [
-        .package(path: "../Core"),
-    ],
     targets: [
         .target(
             name: "Networking",
-            dependencies: ["Core"],
             path: "Sources/Networking",
             swiftSettings: [
                 .swiftLanguageMode(.v6)
